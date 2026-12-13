@@ -72,6 +72,12 @@ int main(int argc, char *argv[]) {
     if (!carregar_programa(caminho, &prog)) {
         fprintf(stderr, "Falha ao carregar o programa.\n");
         return 1;
+        static ResultadoSimulacao res;
+simular(&prog, &res);
+gerar_relatorio(&prog, &res, stdout);
+
+FILE *f = fopen("relatorio_simulacao.txt", "w");
+if (f) { gerar_relatorio(&prog, &res, f); fclose(f); }
     }
 
     imprimir_programa(&prog);
