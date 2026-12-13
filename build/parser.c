@@ -110,6 +110,30 @@ static int contem_espaco(const char *s) {
 }
 
 
+static int registrador_valido(const char *r) {
+    static const char *nomes[] = {
+        "ZERO", "AT", "V0", "V1", "A0", "A1", "A2", "A3",
+        "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9",
+        "S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7",
+        "K0", "K1", "GP", "SP", "FP", "RA"
+    };
+
+    if (r[0] != '$' || r[1] == '\0') return 0;
+    r++;
+
+    if (isdigit((unsigned char)r[0])) {
+        char *fim;
+        long n = strtol(r, &fim, 10);
+        return *fim == '\0' && n >= 0 && n <= 31;
+    }
+
+    for (size_t i = 0; i < sizeof(nomes) / sizeof(nomes[0]); i++) {
+        if (strcmp(r, nomes[i]) == 0) return 1;
+    }
+    return 0;
+}
+
+
 int buscar_indice_rotulo(const Programa *prog, const char *nome) {
     if (!prog || !nome) return -1;
 
@@ -129,6 +153,14 @@ int carregar_programa(const char *caminho_arquivo, Programa *prog) {
     if (!f) {
         fprintf(stderr, "Erro ao abrir arquivo: %s\n", caminho_arquivo);
         return 0;
+    }
+
+    int c1 = fgetc(f);
+    if (c1 == 0xEF) {
+        fgetc(f);
+        fgetc(f);
+    } else if (c1 != EOF) {
+        ungetc(c1, f);
     }
 
     memset(prog, 0, sizeof(Programa));
@@ -265,6 +297,16 @@ int carregar_programa(const char *caminho_arquivo, Programa *prog) {
             return 0;
         }
 
+        const char *regs[] = { inst->rd, inst->rs1, inst->rs2 };
+        for (int k = 0; k < 3; k++) {
+            if (regs[k][0] != '\0' && !registrador_valido(regs[k])) {
+                fprintf(stderr, "Registrador invalido na linha %d: '%s' (%s)\n",
+                        num_linha, regs[k], inst->texto_original);
+                fclose(f);
+                return 0;
+            }
+        }
+
         prog->qtd_instrucoes++;
     }
 
@@ -272,8 +314,15 @@ int carregar_programa(const char *caminho_arquivo, Programa *prog) {
 
     for (int i = 0; i < prog->qtd_instrucoes; i++) {
         if (prog->instrucoes[i].tipo == OP_BEQ) {
-            if (buscar_indice_rotulo(prog, prog->instrucoes[i].rotulo_destino) == -1) {
+            int idx = buscar_indice_rotulo(prog, prog->instrucoes[i].rotulo_destino);
+            if (idx == -1) {
                 fprintf(stderr, "Rotulo de destino nao encontrado na linha %d: %s\n",
+                        prog->instrucoes[i].linha_arquivo,
+                        prog->instrucoes[i].rotulo_destino);
+                return 0;
+            }
+            if (idx >= prog->qtd_instrucoes) {
+                fprintf(stderr, "Rotulo de destino sem instrucao depois dele (linha %d): %s\n",
                         prog->instrucoes[i].linha_arquivo,
                         prog->instrucoes[i].rotulo_destino);
                 return 0;
@@ -283,4 +332,3 @@ int carregar_programa(const char *caminho_arquivo, Programa *prog) {
 
     return 1;
 }
-
