@@ -3,7 +3,8 @@
 Projeto desenvolvido para a disciplina de **Arquitetura de Computadores** do curso de **Licenciatura em Computação**.
 
 ## Autores
-- Artur Garcia Felipe Vieira Saliba Rebouças
+- Artur Garcia
+- Felipe Vieira Saliba Rebouças
 - João Pedro Vargas
 
 > **Observação:** O projeto também foi publicado no GitHub e podemos disponibilizar o link do repositório caso seja necessário.
